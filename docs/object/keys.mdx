@@ -58,3 +58,7 @@ _.objectify(
 ```
 
 _As of v10.5.0+ you can get this behavior via the crush function_
+
+### Input depth
+
+`keys` traverses nested values recursively. Deeply nested input can exceed the JavaScript call stack and throw a `RangeError`. The maximum depth depends on the runtime and the available stack space. Before calling `keys` on untrusted input, enforce an application-specific nesting limit during parsing or with an iterative validator.
