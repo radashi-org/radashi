@@ -23,6 +23,28 @@ describe('cloneDeep', () => {
     expect(result.b.c).not.toBe(source.b.c)
   })
 
+  test('clones deeply nested objects with a reference back to the root', () => {
+    type Node = { next?: Node }
+    const root: Node = {}
+    let tail = root
+    for (let depth = 0; depth < 20_000; depth++) {
+      tail = tail.next = {}
+    }
+    tail.next = root
+
+    const cloned = _.cloneDeep(root)
+    let original = root
+    let copy = cloned
+    for (let depth = 0; depth <= 20_000; depth++) {
+      if (copy === original) {
+        throw new Error('The clone shares a node with the input')
+      }
+      original = original.next!
+      copy = copy.next!
+    }
+    expect(copy).toBe(cloned)
+  })
+
   test('object with arrays and nested arrays', () => {
     const source = { a: [1, [2]], b: { c: [3, 4] } }
     const result = _.cloneDeep(source)

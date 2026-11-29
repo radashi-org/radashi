@@ -43,38 +43,52 @@ export interface CloningStrategy {
   ) => T | null
 }
 
+const runImmediately = (populate: () => void) => populate()
+
+// The built-in traversal defers population to keep nested calls off the
+// call stack. Strategy callbacks use immediate population so clone(value)
+// can still return a finished clone.
 export const DefaultCloningStrategy: CloningStrategy = {
   cloneMap<K, V>(
     input: Map<K, V>,
     track: (newParent: Map<K, V>) => Map<K, V>,
     clone: <T>(value: T) => T,
+    schedule = runImmediately,
   ): Map<K, V> {
     const output = track(new Map())
-    for (const [key, value] of input) {
-      output.set(key, clone(value))
-    }
+    schedule(() => {
+      for (const [key, value] of input) {
+        output.set(key, clone(value))
+      }
+    })
     return output
   },
   cloneSet<T>(
     input: Set<T>,
     track: (newParent: Set<T>) => Set<T>,
     clone: <T>(value: T) => T,
+    schedule = runImmediately,
   ): Set<T> {
     const output = track(new Set())
-    for (const value of input) {
-      output.add(clone(value))
-    }
+    schedule(() => {
+      for (const value of input) {
+        output.add(clone(value))
+      }
+    })
     return output
   },
   cloneArray<T>(
     input: readonly T[],
     track: (newParent: T[]) => T[],
     clone: <T>(value: T) => T,
+    schedule = runImmediately,
   ): T[] {
     // Use .forEach for correct handling of sparse arrays
     const output = track(new Array(input.length))
-    input.forEach((value, index) => {
-      output[index] = clone(value)
+    schedule(() => {
+      input.forEach((value, index) => {
+        output[index] = clone(value)
+      })
     })
     return output
   },
@@ -82,17 +96,20 @@ export const DefaultCloningStrategy: CloningStrategy = {
     input: T,
     track: (newParent: T) => T,
     clone: <T>(value: T) => T,
+    schedule = runImmediately,
   ): T {
     const output = track(Object.create(Object.getPrototypeOf(input)))
-    for (const key of Reflect.ownKeys(input)) {
-      // By copying the property descriptors, we preserve computed
-      // properties and non-enumerable properties.
-      const descriptor = Object.getOwnPropertyDescriptor(input, key)!
-      if ('value' in descriptor) {
-        descriptor.value = clone(descriptor.value)
+    schedule(() => {
+      for (const key of Reflect.ownKeys(input)) {
+        // By copying the property descriptors, we preserve computed
+        // properties and non-enumerable properties.
+        const descriptor = Object.getOwnPropertyDescriptor(input, key)!
+        if ('value' in descriptor) {
+          descriptor.value = clone(descriptor.value)
+        }
+        Object.defineProperty(output, key, descriptor)
       }
-      Object.defineProperty(output, key, descriptor)
-    }
+    })
     return output
   },
   cloneOther<T>(input: T, track: (newParent: T) => T): T {
@@ -147,6 +164,10 @@ export function cloneDeep<T extends object>(
   root: T,
   customStrategy?: Partial<CloningStrategy>,
 ): T {
+  const pending: Array<() => void> = []
+  const schedule = (populate: () => void) => {
+    pending.push(populate)
+  }
   const strategy = { ...DefaultCloningStrategy, ...customStrategy }
 
   const tracked = new Map<unknown, unknown>()
@@ -175,9 +196,13 @@ export function cloneDeep<T extends object>(
       newParent: unknown,
       track: (newParent: unknown) => unknown,
       clone: (value: unknown) => unknown,
+      schedule?: (populate: () => void) => void,
     ) => unknown
 
-    const newParent = cloneParent(parent, track.bind(null, parent), clone)
+    const trackParent = track.bind(null, parent)
+    const newParent = customStrategy
+      ? cloneParent(parent, trackParent, clone)
+      : cloneParent(parent, trackParent, clone, schedule)
     if (!newParent) {
       // Use the default strategy if null is returned.
       return cloneDeep(parent, DefaultCloningStrategy)
@@ -187,5 +212,9 @@ export function cloneDeep<T extends object>(
     return newParent
   }
 
-  return cloneDeep(root, strategy) as T
+  const result = cloneDeep(root, strategy) as T
+  while (pending.length > 0) {
+    pending.pop()!()
+  }
+  return result
 }

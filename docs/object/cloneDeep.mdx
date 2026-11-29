@@ -23,10 +23,6 @@ console.log('clone !== obj', clone !== obj)
 console.log('clone.b !== obj.b', clone.b !== obj.b)
 ```
 
-### Input depth
-
-`cloneDeep` traverses nested values recursively. Deeply nested input can exceed the JavaScript call stack and throw a `RangeError`. The maximum depth depends on the runtime and the available stack space. Before calling `cloneDeep` on untrusted input, enforce an application-specific nesting limit during parsing or with an iterative validator.
-
 ### Faster cloning
 
 You can pass the `FastCloningStrategy` for better performance, but bear in mind the following tradeoff.
@@ -36,6 +32,8 @@ All plain objects and class instances are cloned with `{...obj}`. This means tha
 Also note that built-in, complex objects like `RegExp` and `Date` are still not cloned with this cloning strategy. You can override the `cloneOther` function if you need to clone these object types.
 
 ### Customized cloning
+
+The default traversal handles deep nesting without using the call stack for each level. Passing a custom strategy uses synchronous cloning callbacks, which can still exceed the call stack on deeply nested input.
 
 “Cloning strategies” control how certain object types are handled by `cloneDeep`. You can pass in a custom strategy, which may even be a partial strategy. Any undefined methods in your strategy will inherit the default logic. Your custom methods can return `null` to use the default logic, or they can return the received object to skip cloning.
 
