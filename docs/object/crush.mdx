@@ -48,6 +48,6 @@ const crushed = _.crush({ a: {}, b: [], c: { d: {} } })
 // { a: {}, b: [], 'c.d': {} }
 ```
 
-### Circular references
+### Input depth
 
-`crush` throws a `RangeError` if it encounters a circular reference while traversing nested values.
+`crush` traverses nested values recursively. Deeply nested input can exceed the JavaScript call stack and throw a `RangeError`. The maximum depth depends on the runtime and the available stack space. Before calling `crush` on untrusted input, enforce an application-specific nesting limit during parsing or with an iterative validator.

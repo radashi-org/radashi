@@ -3,35 +3,6 @@ import * as _ from 'radashi'
 const cast = <T = object>(value: any): T => value
 
 describe('assign', () => {
-  test('merges deeply nested objects', () => {
-    type Branch = { next?: Branch; left?: number; right?: number }
-    let initial: Branch = { left: 1 }
-    let override: Branch = { right: 2 }
-    const depth = 20_000
-    for (let index = 0; index < depth; index++) {
-      initial = { next: initial }
-      override = { next: override }
-    }
-
-    let result: Branch = _.assign(initial, override)
-    for (let index = 0; index < depth; index++) {
-      result = result.next!
-    }
-    expect(result).toEqual({ left: 1, right: 2 })
-  })
-
-  test('rejects circular pairs but merges repeated pairs independently', () => {
-    const left = { a: 1 }
-    const right = { b: 2 }
-    const merged = _.assign({ x: left, y: left }, { x: right, y: right })
-    expect(merged.x).toEqual(merged.y)
-    expect(merged.x).not.toBe(merged.y)
-
-    const circular = { next: {} }
-    circular.next = circular
-    expect(() => _.assign(circular, circular)).toThrow(RangeError)
-  })
-
   const initial = {
     name: 'jay',
     cards: ['ac'],

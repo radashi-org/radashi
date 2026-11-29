@@ -59,6 +59,6 @@ _.objectify(
 
 _As of v10.5.0+ you can get this behavior via the crush function_
 
-### Circular references
+### Input depth
 
-`keys` throws a `RangeError` if it encounters a circular reference while traversing nested values.
+`keys` traverses nested values recursively. Deeply nested input can exceed the JavaScript call stack and throw a `RangeError`. The maximum depth depends on the runtime and the available stack space. Before calling `keys` on untrusted input, enforce an application-specific nesting limit during parsing or with an iterative validator.

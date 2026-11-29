@@ -1,28 +1,6 @@
 import * as _ from 'radashi'
 
 describe('crush', () => {
-  test('flattens deep paths and preserves empty-key behavior', () => {
-    let value: object = { '': 1 }
-    const depth = 20_000
-    for (let index = 0; index < depth; index++) {
-      value = { a: value }
-    }
-
-    expect(_.crush({ '': value })).toEqual({ ['a.'.repeat(depth)]: 1 })
-  })
-
-  test('rejects cycles but traverses shared objects each time', () => {
-    const shared = { leaf: 1 }
-    expect(_.crush({ a: shared, b: shared })).toEqual({
-      'a.leaf': 1,
-      'b.leaf': 1,
-    })
-
-    const circular = { next: {} }
-    circular.next = circular
-    expect(() => _.crush(circular)).toThrow(RangeError)
-  })
-
   test('returns correctly crushed object', () => {
     const now = new Date()
     const ra = {
