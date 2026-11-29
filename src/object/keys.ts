@@ -1,4 +1,5 @@
 import { isArray, isPlainObject } from 'radashi'
+import { visitLeaves } from './visitLeaves.ts'
 
 /**
  * Get a string list of all key names that exist in an object (deep).
@@ -15,24 +16,40 @@ import { isArray, isPlainObject } from 'radashi'
  */
 export function keys(value: object): string[] {
   const keys: string[] = []
-  const keyPath: (string | number)[] = []
-  const recurse = (value: any) => {
-    if (isPlainObject(value)) {
-      for (const [prop, propValue] of Object.entries(value)) {
-        keyPath.push(prop)
-        recurse(propValue)
-        keyPath.pop()
-      }
-    } else if (isArray(value)) {
-      value.forEach((item, index) => {
-        keyPath.push(index)
-        recurse(item)
-        keyPath.pop()
-      })
-    } else {
-      keys.push(keyPath.join('.'))
+  visitLeaves(
+    value,
+    current =>
+      isPlainObject(current)
+        ? Object.entries(current)
+        : isArray(current)
+          ? arrayEntries(current)
+          : undefined,
+    (_, path) => keys.push(path.join('.')),
+  )
+  return keys
+}
+
+function arrayEntries(array: readonly unknown[]): Iterable<[number, unknown]> {
+  const forEach = array.forEach
+  if (forEach !== Array.prototype.forEach) {
+    // Honor overrides that choose which entries to visit or in what order.
+    const entries: [number, unknown][] = []
+    forEach.call(array, (value, index) => {
+      entries.push([index, value])
+    })
+    return entries
+  }
+  return sparseEntries(array)
+}
+
+function* sparseEntries(
+  array: readonly unknown[],
+): Iterable<[number, unknown]> {
+  // Preserve forEach's length snapshot and skip holes as we resume the array.
+  const length = array.length
+  for (let index = 0; index < length; index++) {
+    if (index in array) {
+      yield [index, array[index]]
     }
   }
-  recurse(value)
-  return keys
 }

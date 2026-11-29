@@ -1,4 +1,5 @@
 import { type Intersect, isArray, isObject, type Simplify } from 'radashi'
+import { visitLeaves } from './visitLeaves.ts'
 
 /**
  * Flattens a deep object to a single dimension, converting the keys
@@ -16,20 +17,21 @@ export function crush<T extends object>(value: T): Crush<T> {
   if (Object.keys(value).length === 0) {
     return {} as Crush<T>
   }
-  return (function crushReducer(
-    crushed: Crush<T>,
-    value: unknown,
-    path: string,
-  ) {
-    if ((isObject(value) || isArray(value)) && Object.keys(value).length > 0) {
-      for (const [prop, propValue] of Object.entries(value)) {
-        crushReducer(crushed, propValue, path ? `${path}.${prop}` : prop)
-      }
-    } else {
-      crushed[path as keyof Crush<T>] = value as Crush<T>[keyof Crush<T>]
-    }
-    return crushed
-  })({} as Crush<T>, value, '')
+  const crushed = {} as Crush<T>
+  visitLeaves(
+    value,
+    current =>
+      (isObject(current) || isArray(current)) && Object.keys(current).length
+        ? Object.entries(current)
+        : undefined,
+    (current, path) => {
+      // Dots start after the first nonempty key, as in the original paths.
+      const first = path.findIndex(key => key !== '')
+      const key = first < 0 ? '' : path.slice(first).join('.')
+      crushed[key as keyof Crush<T>] = current as Crush<T>[keyof Crush<T>]
+    },
+  )
+  return crushed
 }
 
 /**

@@ -27,20 +27,61 @@ export function assign<
   TInitial extends Record<keyof any, any>,
   TOverride extends Record<keyof any, any>,
 >(initial: TInitial, override: TOverride): Assign<TInitial, TOverride> {
-  const proto = Object.getPrototypeOf(initial)
-  const merged = proto
-    ? { ...initial }
-    : Object.assign(Object.create(proto), initial)
-  for (const key of Object.keys(override)) {
+  type Input = Record<keyof any, any>
+  const active = new Map<Input, Set<Input>>()
+  const enter = (initial: Input, override: Input, parentKey: string) => {
+    const overrides = active.get(initial) ?? new Set<Input>()
+    if (overrides.has(override)) {
+      throw new RangeError('Cannot merge a circular pair of objects')
+    }
+    overrides.add(override)
+    active.set(initial, overrides)
+
+    const proto = Object.getPrototypeOf(initial)
+    const merged = proto
+      ? { ...initial }
+      : Object.assign(Object.create(proto), initial)
+    return {
+      initial,
+      override,
+      overrides,
+      merged,
+      parentKey,
+      keys: Object.keys(override)[Symbol.iterator](),
+    }
+  }
+
+  const root = enter(initial, override, '')
+  const stack = [root]
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]
+    const { initial, override, overrides, merged } = frame
+    const next = frame.keys.next()
+    if (next.done) {
+      overrides.delete(override)
+      if (overrides.size === 0) {
+        active.delete(initial)
+      }
+      stack.pop()
+      const parent = stack[stack.length - 1]
+      if (parent) {
+        // Assign the finished child before resuming the parent's next key.
+        parent.merged[frame.parentKey] = merged
+      }
+      continue
+    }
+
+    const key = next.value
     if (isDangerousKey(key, merged)) {
       continue
     }
-    merged[key] =
-      isPlainObject(initial[key]) && isPlainObject(override[key])
-        ? assign(initial[key], override[key])
-        : override[key]
+    if (isPlainObject(initial[key]) && isPlainObject(override[key])) {
+      stack.push(enter(initial[key], override[key], key))
+    } else {
+      merged[key] = override[key]
+    }
   }
-  return merged
+  return root.merged
 }
 
 /**

@@ -21,6 +21,6 @@ const merged = _.assign(ra, { name: 'Loki' })
 // => { name: Loki, power: 100 }
 ```
 
-### Input depth
+### Circular references
 
-`assign` traverses nested values recursively. Deeply nested input can exceed the JavaScript call stack and throw a `RangeError`. The maximum depth depends on the runtime and the available stack space. Before calling `assign` on untrusted input, enforce an application-specific nesting limit during parsing or with an iterative validator.
+`assign` throws a `RangeError` if merging would revisit the same pair of objects along the current path.
