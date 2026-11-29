@@ -11,9 +11,14 @@
  * @version 12.1.0
  */
 export function pascal(str: string): string {
+  // Match an unmatched separator run as a whole so the engine cannot
+  // retry the word match at every position in that run.
   const result = str.replace(
-    /(?:[^\w\d]|_|\s)+(\w)([A-Z]+)?/g,
-    (_, firstCharacter, capitalizedLetters) => {
+    /[^A-Za-z0-9]+(\w)([A-Z]+)?|[^A-Za-z0-9]+/g,
+    (match, firstCharacter, capitalizedLetters) => {
+      if (!firstCharacter) {
+        return match
+      }
       if (capitalizedLetters) {
         return firstCharacter.toUpperCase() + capitalizedLetters.toLowerCase()
       }
