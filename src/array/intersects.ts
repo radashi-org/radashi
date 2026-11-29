@@ -21,5 +21,7 @@ export function intersects<T, K>(
     const known = new Set(listA.map(identity))
     return listB.some(item => known.has(identity(item)))
   }
-  return listB.some(item => listA.includes(item))
+  // Set.has uses the same equality as includes, including for NaN.
+  const known = new Set(listA)
+  return listB.some(item => known.has(item))
 }
