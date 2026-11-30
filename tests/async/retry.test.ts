@@ -148,6 +148,17 @@ describe('retry', () => {
     },
   )
 
+  test.each([undefined, null, false, 0, ''])(
+    'retries and then rejects with falsy error %s',
+    async error => {
+      const operation = vi.fn(async () => {
+        throw error
+      })
+      await expect(_.retry({ times: 3 }, operation)).rejects.toBe(error)
+      expect(operation).toHaveBeenCalledTimes(3)
+    },
+  )
+
   test('does not start an attempt with an already aborted signal', async () => {
     const controller = new AbortController()
     const reason = new Error('cancelled')
