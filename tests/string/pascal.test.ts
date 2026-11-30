@@ -16,4 +16,9 @@ describe('pascal', () => {
     const result = _.pascal('fooBar')
     expect(result).toBe('FooBar')
   })
+  test('keeps trailing separators that precede no word', () => {
+    expect(_.pascal('foo bar ')).toBe('FooBar ')
+    expect(_.pascal('hello world!')).toBe('HelloWorld!')
+    expect(_.pascal('foo-bar---')).toBe('FooBar---')
+  })
 })
