@@ -12,7 +12,10 @@
  */
 export function flat<T>(lists: readonly T[][]): T[] {
   return lists.reduce((acc, list) => {
-    acc.push(...list)
+    // Spreading into push() overflows the call stack for large lists.
+    for (const item of list) {
+      acc.push(item)
+    }
     return acc
   }, [])
 }
