@@ -1,5 +1,3 @@
-import { tryit } from 'radashi'
-
 /**
  * Useful when for script like things where cleanup should be done on
  * fail or success no matter.
@@ -40,14 +38,25 @@ export async function defer<TResponse>(
       fn,
       rethrow: options?.rethrow ?? false,
     })
-  const [err, response] = await tryit(func)(register)
+  let failed = false
+  let err: any
+  let response!: TResponse
+  try {
+    response = await func(register)
+  } catch (error) {
+    failed = true
+    err = error
+  }
   for (const { fn, rethrow } of callbacks) {
-    const [rethrown] = await tryit(fn)(err)
-    if (rethrown && rethrow) {
-      throw rethrown
+    try {
+      await fn(err)
+    } catch (rethrown) {
+      if (rethrow) {
+        throw rethrown
+      }
     }
   }
-  if (err) {
+  if (failed) {
     throw err
   }
   return response

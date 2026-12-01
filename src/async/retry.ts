@@ -1,4 +1,4 @@
-import { sleep, tryit } from 'radashi'
+import { sleep } from 'radashi'
 
 type AbortSignal = {
   throwIfAborted(): void
@@ -38,14 +38,22 @@ export async function retry<TResponse>(
   let i = 0
   while (true) {
     signal?.throwIfAborted()
-    const [err, result] = (await tryit(func)((err: any) => {
-      throw { _exited: err }
-    })) as [any, TResponse]
+    let failed = false
+    let err: any
+    let result!: TResponse
+    try {
+      result = await func((err: any) => {
+        throw { _exited: err }
+      })
+    } catch (error) {
+      failed = true
+      err = error
+    }
     signal?.throwIfAborted()
-    if (!err) {
+    if (!failed) {
       return result
     }
-    if (Object.prototype.hasOwnProperty.call(err, '_exited')) {
+    if (err != null && Object.prototype.hasOwnProperty.call(err, '_exited')) {
       throw err._exited
     }
     if (++i >= times) {

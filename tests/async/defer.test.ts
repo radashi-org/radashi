@@ -129,6 +129,34 @@ describe('defer', () => {
     }
     expect(error).toBeNull()
   })
+  test.each([undefined, null, false, 0, ''])(
+    'throws the falsy error %s and passes it to deferred functions',
+    async error => {
+      const cleanup = vi.fn()
+      await expect(
+        _.defer(async register => {
+          register(cleanup)
+          throw error
+        }),
+      ).rejects.toBe(error)
+      expect(cleanup).toHaveBeenCalledWith(error)
+    },
+  )
+  test.each([undefined, null, false, 0, ''])(
+    'rethrows the falsy cleanup error %s when rethrow is true',
+    async error => {
+      await expect(
+        _.defer(async register => {
+          register(
+            async () => {
+              throw error
+            },
+            { rethrow: true },
+          )
+        }),
+      ).rejects.toBe(error)
+    },
+  )
   test('returns awaited async results', async () => {
     const result = await _.defer(() => {
       return new Promise<string>(res => res('x'))
