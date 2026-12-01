@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [radashi@13.1.2] - 2026-11-30
+### Details
+#### <!-- 06 -->Fixed
+
+- **(string)** Bound pascal separator matching time in [2bafaf3](https://github.com/radashi-org/radashi/commit/2bafaf3e7caef2e6e70403c0d7004e110774c085)
+- **(array)** Use set membership in intersects in [65918c9](https://github.com/radashi-org/radashi/commit/65918c913a36a9bb6a46d7b4d51662907abc2636)
+- **(object)** Make default cloneDeep stack-safe in [e981b1e](https://github.com/radashi-org/radashi/commit/e981b1eac033a9346df02b45fb7fb962bac28cf7)
+- **(object)** Make assign, crush, and keys stack-safe in [42fb13f](https://github.com/radashi-org/radashi/commit/42fb13fd63a49bf1c4d01d8b595007c6a1cd2f7c)
+
 ## [radashi@13.1.1] - 2026-11-22
 ### Details
 #### <!-- 07 -->Performance
@@ -432,6 +441,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Avoid inferring `memo` return type from `key` option in [7b4656e](https://github.com/radashi-org/radashi/commit/7b4656ef5ccc4ad6a06ab598407a92557594fcd6)
 - Allow readonly array in `omit` function in [a88fa1b](https://github.com/radashi-org/radashi/commit/a88fa1b0d2014b991830753400b9d1705ca0cd29)
 
+
+[radashi@13.1.2]: https://github.com/radashi-org/radashi/compare/v13.1.1..v13.1.2
 
 [radashi@13.1.1]: https://github.com/radashi-org/radashi/compare/v13.1.0..v13.1.1
 
