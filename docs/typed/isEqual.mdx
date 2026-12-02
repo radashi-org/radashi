@@ -19,3 +19,22 @@ _.isEqual({ hello: 'world' }, { hello: 'world' }) // => true
 _.isEqual('hello', 'world') // => false
 _.isEqual(22, 'abc') // => false
 ```
+
+### Maps and sets
+
+Two maps are equal if they have the same keys and each value is deeply equal.
+Two sets are equal if they have the same items. Map keys and set items are
+matched with `Map#has` and `Set#has`, so objects must be the same reference.
+
+```ts twoslash
+import * as _ from 'radashi'
+
+_.isEqual(new Map([['a', [1]]]), new Map([['a', [1]]])) // => true
+_.isEqual(new Map([['a', [1]]]), new Map([['a', [2]]])) // => false
+
+_.isEqual(new Set([1, 2]), new Set([2, 1])) // => true
+_.isEqual(new Set([{ id: 1 }]), new Set([{ id: 1 }])) // => false
+```
+
+Objects of different built-in types, such as a `Map` and a `Set`, are never
+equal.

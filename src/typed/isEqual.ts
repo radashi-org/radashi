@@ -5,7 +5,12 @@
  * false, we do the following special checks:
  * - `Date` and `Date` with the same time
  * - `RegExp` and `RegExp` with the same pattern/flags
+ * - `Map` and `Map` with the same keys and equal values (recursive)
+ * - `Set` and `Set` with the same items (compared like `Set#has`)
  * - object with the same keys and values (recursive)
+ *
+ * Objects with different `Object.prototype.toString` tags, such as a
+ * `Map` and a `Set`, are never equal.
  *
  * @see https://radashi.js.org/reference/typed/isEqual
  * @example
@@ -32,6 +37,29 @@ export function isEqual<TType>(x: TType, y: TType): boolean {
     y === null
   ) {
     return false
+  }
+  if (Object.prototype.toString.call(x) !== Object.prototype.toString.call(y)) {
+    return false
+  }
+  if (x instanceof Map && y instanceof Map) {
+    if (x.size !== y.size) {
+      return false
+    }
+    for (const [key, value] of x) {
+      if (!y.has(key) || !isEqual(value, y.get(key))) {
+        return false
+      }
+    }
+  }
+  if (x instanceof Set && y instanceof Set) {
+    if (x.size !== y.size) {
+      return false
+    }
+    for (const item of x) {
+      if (!y.has(item)) {
+        return false
+      }
+    }
   }
   const keysX = Reflect.ownKeys(x as unknown as object) as (keyof typeof x)[]
   const keysY = Reflect.ownKeys(y as unknown as object)
