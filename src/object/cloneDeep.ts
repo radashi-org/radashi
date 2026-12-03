@@ -1,5 +1,3 @@
-import { isArray, isMap, isObject, isSet } from 'radashi'
-
 /**
  * A strategy for cloning objects with `cloneDeep`.
  *
@@ -83,12 +81,16 @@ export const DefaultCloningStrategy: CloningStrategy = {
     clone: <T>(value: T) => T,
     schedule = runImmediately,
   ): T[] {
-    // Use .forEach for correct handling of sparse arrays
-    const output = track(new Array(input.length))
+    const len = input.length
+    const output = track(new Array(len))
     schedule(() => {
-      input.forEach((value, index) => {
-        output[index] = clone(value)
-      })
+      for (let i = 0; i < len; i++) {
+        const value = input[i]
+        // Skip holes so sparse arrays stay sparse.
+        if (value !== undefined || i in input) {
+          output[i] = clone(value)
+        }
+      }
     })
     return output
   },
@@ -98,16 +100,35 @@ export const DefaultCloningStrategy: CloningStrategy = {
     clone: <T>(value: T) => T,
     schedule = runImmediately,
   ): T {
-    const output = track(Object.create(Object.getPrototypeOf(input)))
+    const proto = Object.getPrototypeOf(input)
+    const isPlain = proto === Object.prototype || proto === null
+    const output: any = track(
+      proto === Object.prototype ? {} : Object.create(proto),
+    )
     schedule(() => {
-      for (const key of Reflect.ownKeys(input)) {
+      const keys = Reflect.ownKeys(input)
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]
         // By copying the property descriptors, we preserve computed
         // properties and non-enumerable properties.
         const descriptor = Object.getOwnPropertyDescriptor(input, key)!
-        if ('value' in descriptor) {
-          descriptor.value = clone(descriptor.value)
+        // Plain data properties can be assigned directly, unless the key
+        // is inherited (e.g. `__proto__`, or `toString` on a frozen
+        // Object.prototype), where assignment would hit the prototype.
+        if (
+          isPlain &&
+          !(key in output) &&
+          descriptor.writable &&
+          descriptor.enumerable &&
+          descriptor.configurable
+        ) {
+          output[key] = clone(descriptor.value)
+        } else {
+          if ('value' in descriptor) {
+            descriptor.value = clone(descriptor.value)
+          }
+          Object.defineProperty(output, key, descriptor)
         }
-        Object.defineProperty(output, key, descriptor)
       }
     })
     return output
@@ -129,8 +150,10 @@ export const FastCloningStrategy = {
     clone: <T>(value: T) => T,
   ): T => {
     const output: any = track({ ...input })
-    for (const key of Object.keys(input)) {
-      output[key] = clone(input[key as keyof object])
+    for (const key in output) {
+      if (Object.prototype.hasOwnProperty.call(output, key)) {
+        output[key] = clone(output[key])
+      }
     }
     return output
   },
@@ -165,54 +188,88 @@ export function cloneDeep<T extends object>(
   customStrategy?: Partial<CloningStrategy>,
 ): T {
   const pending: Array<() => void> = []
-  const schedule = (populate: () => void) => {
-    pending.push(populate)
-  }
-  const strategy = { ...DefaultCloningStrategy, ...customStrategy }
+  const schedule = customStrategy
+    ? undefined
+    : (populate: () => void) => {
+        pending.push(populate)
+      }
+  const isBuiltin = !customStrategy || customStrategy === FastCloningStrategy
+  const strategy = customStrategy
+    ? { ...DefaultCloningStrategy, ...customStrategy }
+    : DefaultCloningStrategy
 
   const tracked = new Map<unknown, unknown>()
-  const track = (parent: unknown, newParent: unknown) => {
-    tracked.set(parent, newParent)
-    return newParent
+  let currentParent: unknown
+  const defaultTrack = <T>(copy: T): T => {
+    tracked.set(currentParent, copy)
+    return copy
   }
 
   const clone = <T>(value: T): T =>
     value && typeof value === 'object'
-      ? ((tracked.get(value) ?? cloneDeep(value, strategy)) as T)
+      ? ((tracked.get(value) ?? cloneNode(value, strategy)) as T)
       : value
 
-  const cloneDeep = (parent: unknown, strategy: CloningStrategy): unknown => {
-    const cloneParent = (
-      isObject(parent)
-        ? strategy.cloneObject
-        : isArray(parent)
-          ? strategy.cloneArray
-          : isMap(parent)
-            ? strategy.cloneMap
-            : isSet(parent)
-              ? strategy.cloneSet
-              : strategy.cloneOther
-    ) as (
-      newParent: unknown,
-      track: (newParent: unknown) => unknown,
-      clone: (value: unknown) => unknown,
-      schedule?: (populate: () => void) => void,
-    ) => unknown
-
-    const trackParent = track.bind(null, parent)
-    const newParent = customStrategy
-      ? cloneParent(parent, trackParent, clone)
-      : cloneParent(parent, trackParent, clone, schedule)
+  const cloneCustom = (
+    parent: unknown,
+    cloneParent: (
+      parent: any,
+      track: (newParent: any) => any,
+      clone: <T>(value: T) => T,
+    ) => unknown,
+  ): unknown => {
+    let trackedValue: unknown
+    const newParent = cloneParent(
+      parent,
+      copy => {
+        trackedValue = copy
+        tracked.set(parent, copy)
+        return copy
+      },
+      clone,
+    )
     if (!newParent) {
       // Use the default strategy if null is returned.
-      return cloneDeep(parent, DefaultCloningStrategy)
+      return cloneNode(parent, DefaultCloningStrategy)
     }
-
-    tracked.set(parent, newParent)
+    if (trackedValue !== newParent) {
+      tracked.set(parent, newParent)
+    }
     return newParent
   }
 
-  const result = cloneDeep(root, strategy) as T
+  const cloneNode = (parent: unknown, strategy: CloningStrategy): unknown => {
+    let cloneParent: (
+      parent: any,
+      track: (newParent: any) => any,
+      clone: <T>(value: T) => T,
+      schedule?: (populate: () => void) => void,
+    ) => unknown
+
+    if (Array.isArray(parent)) {
+      cloneParent = strategy.cloneArray
+    } else {
+      const tag = Object.prototype.toString.call(parent)
+      cloneParent =
+        tag === '[object Object]'
+          ? strategy.cloneObject
+          : tag === '[object Map]'
+            ? strategy.cloneMap
+            : tag === '[object Set]'
+              ? strategy.cloneSet
+              : strategy.cloneOther
+    }
+
+    if (isBuiltin || strategy === DefaultCloningStrategy) {
+      // Built-in strategies always call track synchronously, so one
+      // shared tracker suffices.
+      currentParent = parent
+      return cloneParent(parent, defaultTrack, clone, schedule)
+    }
+    return cloneCustom(parent, cloneParent)
+  }
+
+  const result = cloneNode(root, strategy) as T
   while (pending.length > 0) {
     pending.pop()!()
   }
