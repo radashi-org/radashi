@@ -1,0 +1,32 @@
+---
+title: parallelFilter
+description: Filter an array with an async function, in parallel
+since: 13.2.0
+---
+
+### Usage
+
+The `parallelFilter` function is like `Array.prototype.filter`, but it works with async predicates and runs several of them at once. The first argument controls how many array items are processed at one time, just like [`parallel`](./parallel). Items whose predicate resolves to a truthy value are kept, and they stay in their original order.
+
+```ts
+import * as _ from 'radashi'
+
+const userIds = [1, 2, 3, 4, 5, 6]
+const api = {
+  users: {
+    exists: async (id: number) => id < 4,
+  },
+}
+
+// Checks 3 users at a time, starting another check when one finishes.
+const existing = await _.parallelFilter(3, userIds, async userId => {
+  return await api.users.exists(userId)
+}) // [1, 2, 3]
+```
+
+### Options and errors
+
+`parallelFilter` is built on [`parallel`](./parallel), so it behaves the same way:
+
+- The first argument can be a number (the concurrency limit) or an options object with `limit` and an optional `signal`. When the signal is aborted, no more predicate calls are made and an `AbortError` is thrown.
+- If any predicate call throws, the remaining calls still run, and then all of the errors are thrown together in an `AggregateError`.
