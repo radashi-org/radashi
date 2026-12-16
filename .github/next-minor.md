@@ -6,7 +6,7 @@ The `####` headline should be short and descriptive of the new functionality. In
 
 #### Add `parallelFilter` function
 
-https://github.com/radashi-org/radashi/pull/PRNUM
+https://github.com/radashi-org/radashi/pull/525
 
 ## New Features
 
