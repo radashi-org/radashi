@@ -23,6 +23,8 @@ Empty values include:
 - `null`
 - `undefined`
 - `0`
+- `0n` or `BigInt(0)`
+- any boolean
 - empty string
 - empty array
 - invalid `Date` time
@@ -58,4 +60,45 @@ if (_.isEmpty(value2)) {
   // TypeScript infers value2 as string[]
   console.log('Value is a non-empty array')
 }
+```
+
+### Differences from Lodash
+
+`isEmpty` follows Lodash's `isEmpty` for strings, arrays, maps, sets, `arguments` objects, typed arrays, `Buffer`s, `null`, `undefined`, `NaN` and plain objects. The behaviors below differ.
+
+**Numbers, bigints, symbols, functions and dates**
+
+Lodash only treats collections as non-empty, so it returns `true` for every number, bigint, symbol, function and valid `Date`. Radashi returns `true` only for falsy values (such as `0`, `0n` and `NaN`), booleans, and invalid dates.
+
+```ts
+import * as _ from 'radashi'
+
+_.isEmpty(1) // => false (Lodash: true)
+_.isEmpty(-1) // => false (Lodash: true)
+_.isEmpty(Infinity) // => false (Lodash: true)
+_.isEmpty(1n) // => false (Lodash: true)
+_.isEmpty(Symbol('x')) // => false (Lodash: true)
+_.isEmpty(() => {}) // => false (Lodash: true)
+_.isEmpty(new Date()) // => false (Lodash: true)
+```
+
+**Objects with a `length` or `size` property**
+
+Radashi trusts a numeric `length` or `size` property on any object, not only on arrays, maps and sets. Lodash only does this for arrays, strings, typed arrays, `Buffer`s, `arguments` objects and array-likes with a `splice` method, so a plain object with a `length` property is never empty for Lodash.
+
+```ts
+_.isEmpty({ length: 0 }) // => true (Lodash: false)
+_.isEmpty({ size: 0 }) // => true (Lodash: false)
+_.isEmpty({ length: 0, name: 'x' }) // => true (Lodash: false)
+```
+
+**Inherited `length` values**
+
+Radashi reads `length` and `size` from the prototype chain too, and any number other than `0` counts as non-empty. Lodash ignores a negative or oversized (greater than `Number.MAX_SAFE_INTEGER`) `length`, and treats the object as an ordinary object.
+
+```ts
+function Foo() {}
+Foo.prototype.length = -1
+
+_.isEmpty(new Foo()) // => false (Lodash: true)
 ```
