@@ -19,7 +19,8 @@ export function set<T extends object, K>(
   path: string,
   value: K,
 ): T {
-  if (path.length === 0) {
+  const keys = path.match(/[^.[\]]+/g)
+  if (!keys) {
     return initial
   }
   return (function recurse(object: any, keys: string[], index: number) {
@@ -46,5 +47,5 @@ export function set<T extends object, K>(
     }
 
     return object
-  })(initial, path.match(/[^.[\]]+/g)!, 0)
+  })(initial, keys, 0)
 }
