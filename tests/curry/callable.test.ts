@@ -26,4 +26,16 @@ describe('callable', () => {
     expect(x.doors).toBe(4)
     expect(x.id).toBe('9')
   })
+
+  test('object has properties named like built-in function properties', () => {
+    const car = { name: 'ford', length: 4, caller: 'client', arguments: [1] }
+    const call = _.callable(car, self => () => self)
+
+    expect({ ...call }).toEqual(car)
+    expect(call()).toEqual(car)
+
+    call.name = 'kia'
+    expect(call.name).toBe('kia')
+    expect(call().name).toBe('kia')
+  })
 })
