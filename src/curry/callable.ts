@@ -21,7 +21,13 @@ export function callable<
   TObj extends Record<string | number | symbol, TValue>,
   TFunc extends (...args: any) => any,
 >(obj: TObj, fn: (self: TObj) => TFunc): TObj & TFunc {
-  return new Proxy(Object.assign(fn.bind(null), obj), {
+  // Define the properties instead of assigning them, because functions
+  // have read-only properties of their own (e.g. "name" and "length").
+  const target: TObj = Object.defineProperties(
+    fn.bind(null) as any,
+    Object.getOwnPropertyDescriptors({ ...obj }),
+  )
+  return new Proxy(target, {
     get: (target, key: string) => target[key],
     set: (target, key: string, value: any) => {
       ;(target as any)[key] = value
