@@ -12,7 +12,8 @@ export type RetryOptions = {
 }
 
 /**
- * Retries the given function the specified number of times.
+ * Calls the given function until it succeeds, up to `times` attempts in total
+ * (default: `3`), including the first call.
  *
  * @see https://radashi.js.org/reference/async/retry
  * @example
