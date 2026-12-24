@@ -38,9 +38,12 @@ export function isEqual<TType>(x: TType, y: TType): boolean {
   ) {
     return false
   }
+  // Different kinds of object are never equal, e.g. a Map and a Date.
   if (Object.prototype.toString.call(x) !== Object.prototype.toString.call(y)) {
     return false
   }
+  // Map and Set contents are not own properties, so compare them here. Own
+  // properties are still compared below.
   if (x instanceof Map && y instanceof Map) {
     if (x.size !== y.size) {
       return false
