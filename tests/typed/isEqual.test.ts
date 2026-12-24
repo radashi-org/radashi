@@ -76,4 +76,33 @@ describe('isEqual', () => {
     expect(_.isEqual(complex, { ...complex, num: 222 })).toBeFalsy()
     expect(_.isEqual([complex], [{ ...complex, num: 222 }])).toBeFalsy()
   })
+  test('compares the contents of maps', () => {
+    expect(_.isEqual(new Map([[1, 2]]), new Map([[1, 3]]))).toBeFalsy()
+    expect(_.isEqual(new Map([[1, 2]]), new Map([[3, 2]]))).toBeFalsy()
+    expect(_.isEqual(new Map(), new Map([[1, 2]]))).toBeFalsy()
+    expect(
+      _.isEqual(new Map([[1, undefined]]), new Map([[2, undefined]])),
+    ).toBeFalsy()
+    expect(
+      _.isEqual(new Map([[1, { a: [2] }]]), new Map([[1, { a: [2] }]])),
+    ).toBeTruthy()
+    expect(
+      _.isEqual(new Map([[1, { a: [2] }]]), new Map([[1, { a: [3] }]])),
+    ).toBeFalsy()
+  })
+  test('compares the contents of sets', () => {
+    expect(_.isEqual(new Set([1]), new Set([2]))).toBeFalsy()
+    expect(_.isEqual(new Set(), new Set([1]))).toBeFalsy()
+    expect(_.isEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }]))).toBeFalsy()
+  })
+  test('compares own properties of maps and sets', () => {
+    expect(_.isEqual(Object.assign(new Map(), { a: 1 }), new Map())).toBeFalsy()
+    expect(_.isEqual(Object.assign(new Set(), { a: 1 }), new Set())).toBeFalsy()
+  })
+  test('returns false for different built-in types', () => {
+    expect(_.isEqual<object>(new Map(), new Date(0))).toBeFalsy()
+    expect(_.isEqual<object>(new Map(), new Set())).toBeFalsy()
+    expect(_.isEqual<object>(new Date(0), {})).toBeFalsy()
+    expect(_.isEqual<object>({}, new Set())).toBeFalsy()
+  })
 })

@@ -9,3 +9,7 @@ The `####` headline should be short and descriptive of the new functionality. In
 ## New Features
 
 ####
+
+## Fixes and improvements
+
+- `isEqual` compares the contents of `Map` and `Set` values. Objects used as map keys or set items must be the same reference, so `isEqual(new Set([{ a: 1 }]), new Set([{ a: 1 }]))` is now `false`. [#523](https://github.com/radashi-org/radashi/pull/523)
