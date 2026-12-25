@@ -265,3 +265,93 @@ test('removes the abort listener after a queued acquisition succeeds', async () 
   expect(semaphore.capacity).toBe(0)
   permit.release()
 })
+
+test('drains queued requests that fit after the head request is aborted', async () => {
+  const semaphore = new Semaphore(4)
+  const first = await semaphore.acquire({ weight: 2 })
+  const second = await semaphore.acquire({ weight: 2 })
+  const controller = new AbortController()
+  const reason = new Error('head aborted')
+  const blocked = semaphore.acquire({ weight: 3, signal: controller.signal })
+  const acquired: SemaphorePermit[] = []
+  const queued = [1, 1, 1].map(weight =>
+    semaphore.acquire({ weight }).then(permit => acquired.push(permit)),
+  )
+  first.release()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(acquired).toEqual([])
+  expect(semaphore.capacity).toBe(2)
+  expect(semaphore.queueLength).toBe(4)
+
+  controller.abort(reason)
+  await expect(blocked).rejects.toBe(reason)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(acquired.map(permit => permit.weight)).toEqual([1, 1])
+  expect(semaphore.capacity).toBe(0)
+  expect(semaphore.queueLength).toBe(1)
+
+  second.release()
+  await Promise.all(queued)
+  expect(acquired.map(permit => permit.weight)).toEqual([1, 1, 1])
+  acquired.forEach(permit => permit.release())
+  expect(semaphore.capacity).toBe(4)
+})
+
+test('skips other queued requests sharing an aborted signal when draining', async () => {
+  const semaphore = new Semaphore(4)
+  const first = await semaphore.acquire({ weight: 2 })
+  const second = await semaphore.acquire({ weight: 2 })
+  const controller = new AbortController()
+  const reason = new Error('shared abort')
+  const blocked = semaphore.acquire({ weight: 3, signal: controller.signal })
+  const alsoAborted = semaphore.acquire({
+    weight: 2,
+    signal: controller.signal,
+  })
+  const healthyController = new AbortController()
+  const healthy = semaphore.acquire({
+    weight: 2,
+    signal: healthyController.signal,
+  })
+  first.release()
+
+  controller.abort(reason)
+  await expect(blocked).rejects.toBe(reason)
+  await expect(alsoAborted).rejects.toBe(reason)
+  const healthyPermit = await healthy
+  expect(healthyPermit.weight).toBe(2)
+  expect(semaphore.capacity).toBe(0)
+  expect(semaphore.queueLength).toBe(0)
+
+  healthyPermit.release()
+  second.release()
+  expect(semaphore.capacity).toBe(4)
+})
+
+test('does not bypass the head request when a later queued request is aborted', async () => {
+  const semaphore = new Semaphore(4)
+  const first = await semaphore.acquire({ weight: 2 })
+  const second = await semaphore.acquire({ weight: 2 })
+  const headController = new AbortController()
+  const middleController = new AbortController()
+  const head = semaphore.acquire({ weight: 3, signal: headController.signal })
+  const middle = semaphore.acquire({
+    weight: 2,
+    signal: middleController.signal,
+  })
+  const tail = semaphore.acquire({ weight: 1 })
+  first.release()
+
+  middleController.abort('middle aborted')
+  await expect(middle).rejects.toBe('middle aborted')
+  expect(semaphore.capacity).toBe(2)
+  expect(semaphore.queueLength).toBe(2)
+
+  second.release()
+  const [headPermit, tailPermit] = await Promise.all([head, tail])
+  expect(headPermit.weight).toBe(3)
+  expect(tailPermit.weight).toBe(1)
+  headPermit.release()
+  tailPermit.release()
+  expect(semaphore.capacity).toBe(4)
+})

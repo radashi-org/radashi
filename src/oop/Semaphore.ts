@@ -46,6 +46,7 @@ export type SemaphoreAcquireOptions = {
  */
 export class Semaphore {
   protected queue: SemaphorePermit[] = []
+  private signals = new WeakMap<SemaphorePermit, AbortSignal>()
 
   /**
    * Current number of permits available to be acquired
@@ -94,11 +95,13 @@ export class Semaphore {
     const request = withResolvers<void>()
     const permit = new SemaphorePermit(this, request, weight)
     if (signal && this.capacity < weight) {
+      this.signals.set(permit, signal)
       const abort = () => {
         const index = this.queue.indexOf(permit)
         if (index >= 0) {
           this.queue.splice(index, 1)
           request.reject(signal.reason)
+          this.drainQueue()
         }
       }
       signal.addEventListener('abort', abort)
@@ -134,16 +137,27 @@ export class Semaphore {
   protected release(permit: SemaphorePermit): void {
     // @ts-expect-error: Allow mutation
     this.capacity += permit.weight
+    this.drainQueue()
+  }
 
+  protected drainQueue(): void {
     // Fulfill queued requests while the available capacity allows it.
-    let nextPermit = this.queue[0]
-    while (nextPermit && this.capacity >= nextPermit.weight) {
+    while (this.queue.length > 0) {
+      const nextPermit = this.queue[0]
+      const signal = this.signals.get(nextPermit)
+      if (signal?.aborted) {
+        this.queue.shift()
+        nextPermit.request.reject(signal.reason)
+        continue
+      }
+      if (this.capacity < nextPermit.weight) {
+        break
+      }
       // Update the capacity immediately to avoid race conditions.
       // @ts-expect-error: Allow mutation
       this.capacity -= nextPermit.weight
       this.queue.shift()
       nextPermit.request.resolve()
-      nextPermit = this.queue[0]
     }
   }
 }
