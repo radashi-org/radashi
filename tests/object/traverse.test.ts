@@ -339,7 +339,7 @@ describe('traverse', () => {
   test('rootNeedsVisit=true with early exit', () => {
     const obj = { a: { b: 1 } }
     const visited: [keyof any | null, unknown][] = []
-    _.traverse(
+    const result = _.traverse(
       obj,
       (value, key) => {
         visited.push([key, value])
@@ -348,6 +348,7 @@ describe('traverse', () => {
       { rootNeedsVisit: true },
     )
     expect(visited).toEqual([[null, obj]])
+    expect(result).toBe(false)
   })
 
   test('rootNeedsVisit=true with leave callback', () => {
