@@ -140,7 +140,7 @@ export function traverse(
         nestedOptions,
       )
       if (parentResult === false) {
-        return ok
+        return (ok = false)
       }
     }
 
