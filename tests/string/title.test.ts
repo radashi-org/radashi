@@ -10,4 +10,8 @@ describe('title', () => {
       'Query All Items In Database',
     )
   })
+  test('keeps acronyms together', () => {
+    expect(_.title('USER_ID')).toBe('User Id')
+    expect(_.title('parseHTMLString')).toBe('Parse Html String')
+  })
 })
