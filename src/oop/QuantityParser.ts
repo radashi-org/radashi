@@ -36,7 +36,7 @@ export class QuantityParser<
    * @throws {Error} If the quantity string is invalid or contains an unknown unit
    */
   parse(quantity: QuantityString<Unit, ShortUnit>): number {
-    const match = quantity.match(/^(-?\d+(?:\.\d+)?) ?(\w+)?s?$/)
+    const match = quantity.match(/^(-?\d+(?:\.\d+)?) ?(\w+)$/)
     if (!match) {
       throw new Error(`Invalid quantity, cannot parse: ${quantity}`)
     }

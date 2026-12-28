@@ -63,6 +63,17 @@ describe('QuantityParser', () => {
       '[Error: Invalid unit: yen, makes sure it is one of: penny]',
     )
   })
+
+  test('reports a quantity without a unit as invalid', () => {
+    const parser = new _.QuantityParser({ units: { penny: 1 } })
+
+    expect(() => parser.parse('5' as any)).toThrow(
+      'Invalid quantity, cannot parse: 5',
+    )
+    expect(() => parser.parse('5 ' as any)).toThrow(
+      'Invalid quantity, cannot parse: 5 ',
+    )
+  })
 })
 
 test('parseQuantity', () => {
