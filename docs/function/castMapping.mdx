@@ -32,7 +32,7 @@ identity({ any: 'value' }) // => { any: 'value' }
 
 ## Types
 
-### CastMapping
+### MappingFunction
 
 This is the return type of `castMapping`.
 
@@ -40,11 +40,11 @@ This is the return type of `castMapping`.
 import * as _ from 'radashi'
 // @noErrors
 
-import type { CastMapping } from 'radashi'
+import type { MappingFunction } from 'radashi'
 
-const data = { a: 1, b: '2' }
+const mapper: MappingFunction<'a'> = _.castMapping('a')
 
-const mapper: CastMapping<typeof data, number> = _.castMapping(data => data.a)
+mapper({ a: 1, b: '2' }) // => 1
 ```
 
 ### MappedOutput
@@ -63,7 +63,7 @@ const test = <T>() => T
 test<MappedOutput<Data, (data: Data) => number>>()
 // is number
 
-test<MappedOutput<CastMapping<'a'>>>()
+test<MappedOutput<'a', Data>>()
 // is number
 
 test<MappedOutput<undefined>>()
