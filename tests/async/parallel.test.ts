@@ -104,6 +104,20 @@ describe('parallel', () => {
     expect(callback).toHaveBeenCalledTimes(3)
   })
 
+  test('rejects when the first callback synchronously aborts the signal', async () => {
+    const ctrl = new AbortController()
+    const reason = new Error('aborted during callback')
+    const callback = vi.fn(async (item: number) => {
+      ctrl.abort(reason)
+      return item
+    })
+
+    await expect(
+      _.parallel({ limit: 2, signal: ctrl.signal }, [1, 2, 3], callback),
+    ).rejects.toBe(reason)
+    expect(callback).toHaveBeenCalledTimes(1)
+  })
+
   test('abort before first iteration begins', async () => {
     const ctrl = new AbortController()
     ctrl.abort()
