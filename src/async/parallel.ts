@@ -110,6 +110,11 @@ export async function parallel<T, K>(
   let signalPromise: Promise<never> | undefined
   if (signal) {
     signalPromise = new Promise((_, reject) => {
+      // Starting a worker can synchronously abort the signal before this listener is registered.
+      if (signal.aborted) {
+        reject(signal.reason)
+        return
+      }
       const onAbort = () => reject(signal.reason)
       signal.addEventListener('abort', onAbort)
       queues.then(() => signal.removeEventListener('abort', onAbort))
