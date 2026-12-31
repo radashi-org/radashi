@@ -38,7 +38,13 @@ export function round(
     // By using exponential notation, we can avoid floating-point
     // precision issues. The "q" is quantity, "e" is exponent.
     let [q, e] = `${value}e`.split('e')
-    ;[q, e] = `${toInteger(+`${q}e${+e + p}`)}e`.split('e')
+    const shifted = +`${q}e${+e + p}`
+    if (!Number.isFinite(shifted)) {
+      // The value is already an integer at this precision, but shifting
+      // it would overflow to Infinity (and then NaN on the way back).
+      return value
+    }
+    ;[q, e] = `${toInteger(shifted)}e`.split('e')
     return +`${q}e${+e - p}`
   }
 
