@@ -66,6 +66,15 @@ describe('round', () => {
     expect(_.round(1e50, -10)).toBe(1e50)
   })
 
+  test('does not overflow to NaN for very large numbers', () => {
+    expect(_.round(1e300, 10)).toBe(1e300)
+    expect(_.round(-1e300, 10)).toBe(-1e300)
+    expect(_.round(1e17, 292)).toBe(1e17)
+    for (const strategy of [Math.round, Math.ceil, Math.floor]) {
+      expect(_.round(1e300, 10, strategy)).toBe(1e300)
+    }
+  })
+
   test('handles edge cases with large positive precision', () => {
     let inputs = Array.from(_.range(1, 16, e => 10 ** e))
     let actual = inputs.map(input => _.round(input, 309))
